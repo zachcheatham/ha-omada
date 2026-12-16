@@ -1,10 +1,14 @@
 # TP-Link Omada Integration for Home Assistant
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
+<!-- ha-marketplace:exclude-start -->
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
+<!-- ha-marketplace:exclude-end -->
+
 
 Integrate your TP-Link Omada SDN Controller with Home Assistant. This custom component allows you to monitor network clients and Omada devices, control aspects of your network, and leverage Omada data within your automations.
 
-This integration is designed to be installed via [HACS](https://hacs.xyz/).
+This fork is installed from Marketplace as a custom repository. Upstream project:
+[zachcheatham/ha-omada](https://github.com/zachcheatham/ha-omada).
 
 ## Features
 
@@ -37,6 +41,7 @@ This integration is designed to be installed via [HACS](https://hacs.xyz/).
 * **Controls (Primarily for Access Points):**
   * Enable/Disable 2.4GHz, 5GHz, and 6GHz radios (switches).
   * Enable/Disable individual SSIDs per AP (switches).
+  * Force provision managed Omada devices.
 * **Firmware Updates:**
   * Update entity to show available firmware, current version, and trigger upgrades.
   * Release notes for pending updates.
@@ -60,7 +65,7 @@ Home Assistant now includes an official core integration for TP-Link Omada SDN. 
 
 | Feature | Official Integration | Custom |
 | :-------------------------------- | :------------------------------------------------------------- | :------------------------------------------------------------- |
-| **Installation** | Built-in, configured via Devices & Services. | Requires HACS, then configured via Devices & Services. |
+| **Installation** | Built-in, configured via Devices & Services. | Marketplace (HACS on older HA), then Devices & Services. |
 | **Controller Version Support** | 5.1.0 and later. | 4.4.8+ and v5.x.x |
 | **Device Support (General)** | Basic status, CPU/Memory, Firmware updates for all devices. | Similar, plus device trackers for Omada hardware. |
 | **Network Switch Control** | PoE per-port enable/disable. | Currently no specific per-port PoE exposed (focuses on APs/Clients). |
@@ -84,20 +89,25 @@ If it ever becomes the case that the official integration satifies my own person
 ## Prerequisites
 
 * A running Home Assistant instance.
-* [HACS (Home Assistant Community Store)](https://hacs.xyz/) installed.
+* HA 2026.11+ includes Marketplace; older versions use HACS.
 * A TP-Link Omada SDN Controller (Software* or Hardware Controller). Ensure it's accessible from your Home Assistant instance network-wise.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
-1. Ensure HACS is installed.
-2. Open HACS in Home Assistant (usually in the sidebar).
-3. Go to **Integrations**.
-4. Click the 3-dots menu in the top right and select **Custom Repositories**.
-    * URL: `https://github.com/zachcheatham/ha-omada`
-    * Category: `Integration`
-    * Click **ADD**.
-5. Search for "TP-Link Omada" in HACS and click **INSTALL**.
-6. Restart Home Assistant.
+On **Home Assistant 2026.11+**, use **Settings → Marketplace**; it is built in.
+On **2026.10 or older**, use HACS instead (subject to this integration's minimum HA version). Do not install HACS on HA 2026.11+.
+
+1. Open **Settings → Marketplace → menu → Custom repositories**.
+2. Add `https://github.com/abangtor/ha-omada` as **Integration**.
+3. Install **TP-Link Omada**. Restart if requested (required for updates).
+4. Continue with Configuration below.
+
+This installs **abangtor's fork**, not the upstream repository. Do not install
+both: they own the same `omada` domain. Keep the upstream credits and report
+fork-specific issues to this repository.
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
@@ -152,3 +162,8 @@ Additionally, this integration is known to not be compatible with the cloud vers
 ## Contributing
 
 Contributions are welcome! Please feel free to fork the repository, make your changes, and submit a pull request.
+
+## Marketplace and legacy HACS
+
+See [Marketplace compatibility](docs/MARKETPLACE.md) for store migration,
+update behavior, and publishing references.
