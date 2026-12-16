@@ -19,3 +19,10 @@ Publishing references:
 
 
 Brand icon source: [Home Assistant brands, omada](https://github.com/home-assistant/brands/tree/master/custom_integrations/omada).
+
+### Default-catalog publication blocker
+
+Neither this fork nor its upstream currently declares a license. Catalog
+validation fails until upstream permissions are clarified; do not add a new
+license to upstream code without authorization. URL-based installation is separate
+from default-catalog acceptance.
