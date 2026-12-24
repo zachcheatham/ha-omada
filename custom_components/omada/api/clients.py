@@ -48,7 +48,23 @@ class Clients(APIItems):
             )
 
         return super().build_update_request()
+        
+    async def update(self, update_details: bool = False):
+        if not self.use_v6_openapi:
+            return await super().update(update_details)
 
+        method, end_point, params, body = self.build_update_request()
+        rows = []
+        while True:
+            response = await self._request(method, end_point, params=params, json=body)
+            page = response["data"]
+            rows.extend(page)
+            if len(page) < body["pageSize"]:
+                break
+            body["page"] += 1
+
+        self._process_raw(rows)
+        
     async def async_reconnect(self, mac: str) -> None:
         await self._request("POST", "/cmd/clients/{}/reconnect".format(mac))
 
