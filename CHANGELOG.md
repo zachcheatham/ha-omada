@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.11.0
+- Added WLAN Global Optimization button and fixed WLAN Optimization request payload for newer controllers (#173)
+- Added reauthentication flow and stopped automatic login retries to prevent Omada account lockouts (#165)
+- Handled Omada session logged-out error (`-1200`) by attempting reauthentication
+- Made missing PoE power remaining values safe (#174)
+- Fixed PoE power remaining sensor name typo and client RSSI/SNR option gating (#167)
+- Fixed client block/unblock request payload (#172)
+- Included disconnected clients in known clients request so disconnect timeout works (#31)
+- Fixed client reconnect support on Omada v6 controllers and deprecated ScannerEntity import (#164)
+- Replaced deprecated `default_name` with `name` (#169)
+- Updated README and info documentation with required Omada account permissions and current features
+- Clarified client bandwidth and signal sensor option label (#167)
+
+## 0.10.0
+- Fixed client polling and unavailable entities on Omada Controller v6 (#157, #160)
+
 ## 0.9.0
 - Added reconnect all clients button
 - Added POE Statistics (Thanks @bmadzinski)

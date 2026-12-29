@@ -32,11 +32,13 @@ This integration is designed to be installed via [HACS](https://hacs.xyz/).
   * Current RX/TX Activity.
   * CPU & Memory Usage.
   * Uptime.
+  * PoE power remaining on PoE-capable devices.
   * Connected client counts (total, 2.4GHz, 5GHz, 6GHz, guests, users).
   * AP Radio Utilization: TX/RX utilization and interference levels for 2.4GHz, 5GHz, and 6GHz bands.
 * **Controls (Primarily for Access Points):**
   * Enable/Disable 2.4GHz, 5GHz, and 6GHz radios (switches).
   * Enable/Disable individual SSIDs per AP (switches).
+  * Reboot devices when device controls are enabled.
 * **Firmware Updates:**
   * Update entity to show available firmware, current version, and trigger upgrades.
   * Release notes for pending updates.
@@ -47,7 +49,7 @@ This integration is designed to be installed via [HACS](https://hacs.xyz/).
   * Total number of connected clients across the site.
   * WLAN Optimization (AI RF Planning) running status.
 * **Controls:**
-  * Start WLAN Optimization (AI RF Planning).
+  * Start WLAN Global Optimization or WLAN Partial Optimization (AI RF Planning).
 
 ### Configurability
 
@@ -56,12 +58,12 @@ This integration is designed to be installed via [HACS](https://hacs.xyz/).
 
 ### Comparison with Official Home Assistant Support
 
-Home Assistant now includes an official core integration for TP-Link Omada SDN. Here's a comparison to help you choose based on information from the official Home Assistant Wiki as of May 2025:
+Home Assistant now includes an official core integration for TP-Link Omada SDN. Here's a comparison to help you choose based on the official Home Assistant integration documentation at the time of writing:
 
 | Feature | Official Integration | Custom |
 | :-------------------------------- | :------------------------------------------------------------- | :------------------------------------------------------------- |
 | **Installation** | Built-in, configured via Devices & Services. | Requires HACS, then configured via Devices & Services. |
-| **Controller Version Support** | 5.1.0 and later. | 4.4.8+ and v5.x.x |
+| **Controller Version Support** | 5.1.0 and later. | 4.4.8+ (v5.x and v6.x tested) |
 | **Device Support (General)** | Basic status, CPU/Memory, Firmware updates for all devices. | Similar, plus device trackers for Omada hardware. |
 | **Network Switch Control** | PoE per-port enable/disable. | Currently no specific per-port PoE exposed (focuses on APs/Clients). |
 | **Internet Gateway Control** | WAN/LAN connectivity, Online detection, Connect/Disconnect WAN. | Limited gateway-specific controls (focuses on APs/Clients). |
@@ -72,7 +74,7 @@ Home Assistant now includes an official core integration for TP-Link Omada SDN. 
 | **Client Controls** | Not detailed. | Block/Unblock switch, Reconnect button. |
 | **Client Filtering** | All known Wi-Fi clients. | SSID-based filtering for wireless clients. |
 | **AP Radio/Bandwidth Sensors** | Not detailed. | Client counts per band, radio utilization (TX/RX/Interference). |
-| **WLAN Optimization Control** | Not detailed. | Binary sensor for status, button to start. |
+| **WLAN Optimization Control** | Not detailed. | Binary sensor for status, Global and Partial optimization buttons. |
 | **Configuration Granularity** | Primarily site selection. | Toggle individual sensor/switch types for clients and devices, adjust scan intervals, disconnect timeouts. |
 | **Data Update Frequency** | Default HA polling, client refresh via service call. | Configurable scan intervals for basic and detailed data. |
 | **Cloud Controller Support** | No. | No. |
@@ -86,6 +88,22 @@ If it ever becomes the case that the official integration satifies my own person
 * A running Home Assistant instance.
 * [HACS (Home Assistant Community Store)](https://hacs.xyz/) installed.
 * A TP-Link Omada SDN Controller (Software* or Hardware Controller). Ensure it's accessible from your Home Assistant instance network-wise.
+* A dedicated local Omada Controller account for Home Assistant with site access limited to the site(s) being managed. See [Omada Account Permissions](#omada-account-permissions).
+
+### Omada Account Permissions
+
+Do not use your main Omada administrator account for Home Assistant. Create a dedicated **local user** account and restrict its **Site Privileges** to only the site(s) you configure in this integration.
+
+For full functionality, the account needs **Modify** access to the site-level pages used by the integration:
+
+* **Devices** for device status, reboot, radio/SSID controls, and firmware updates.
+* **Clients / Insight** for client tracking, block/unblock, and reconnect controls.
+* **WLAN / WLAN Optimization** for SSID controls, optimization status, schedule, and starting optimization.
+* Read access to the controller and site status/dashboard data used for polling.
+
+The simplest reliable option is the **Admin** role with site privileges limited to the desired site. A **Viewer** account can be used for a read-only setup, but write controls and some controller endpoints will be unavailable, and integration setup may fail on some controller versions.
+
+Do not use the Owner/Main Administrator account, and do not enable two-factor authentication for the dedicated local account. You can create custom roles under **Global View > Account > Role** if you want narrower permissions than the default Admin role.
 
 ## Installation
 
@@ -123,14 +141,17 @@ After successful setup, you can further customize the integration's behavior:
 3. You can adjust:
     * **Scan Intervals:** How frequently to poll the controller for basic and detailed updates.
     * **Tracking:** Enable/disable tracking for clients or Omada devices.
-    * **Client Entity Options:** Toggle specific sensors (bandwidth, uptime) and controls (block switch) for clients. Set disconnect timeout and SSID filters.
+    * **Client Entity Options:** Toggle specific sensors (bandwidth and signal sensors, uptime) and controls (block switch) for clients. Set disconnect timeout and SSID filters.
     * **Device Entity Options:** Toggle specific sensors (bandwidth, statistics, client counts, radio utilization) and controls for Omada devices.
 
 ## Supported Controller Versions
 
 This integration is tested and developed against various Omada Controller versions. Generally, it supports:
 
-* Omada Controller v5.x (including the latest 5.13.x versions).
+* Omada Controller v6.x
+* Omada Controller v5.x (including the latest 5.13.x versions)
+
+Legacy support for controller versions 4.4.8 and newer remains in the API code, but v5.x and v6.x are the actively tested versions.
 
 Please note that TP-Link may introduce API changes in new controller versions. If you encounter issues, check the [CHANGELOG.md](CHANGELOG.md) or open an issue.
 Additionally, this integration is known to not be compatible with the cloud version of Omada SDN.
@@ -146,6 +167,7 @@ Additionally, this integration is known to not be compatible with the cloud vers
 
 * **Connectivity Issues:** Ensure your Home Assistant instance can reach the Omada Controller's IP address and port. Ensure "Verify SSL" is set appropriately.
 * **API Errors:** Double-check your URL, username, password, and site name.
+* **Authentication / Reauthentication:** Use a dedicated least-privilege Omada account. If the account password changes, Home Assistant stops automatic login attempts to avoid locking out the Omada account and prompts you to reauthenticate. Complete the reauthentication flow with the updated password.
 * **Entities Not Appearing:** Verify the options in the integration's configuration to ensure the desired entity types are enabled. Check Home Assistant logs for errors.
 * For other issues, please check the Home Assistant logs and [open an issue](https://github.com/zachcheatham/ha-omada/issues) on GitHub with relevant log details.
 
