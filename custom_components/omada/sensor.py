@@ -184,9 +184,10 @@ def device_memory_value_fn(controller: OmadaController, mac: str) -> int:
 
 
 @callback
-def device_poe_remaining_value_fn(controller: OmadaController, mac: str) -> int:
+def device_poe_remaining_value_fn(controller: OmadaController, mac: str) -> float | None:
     """Retrieve device current remaining poe power"""
-    return round(controller.api.devices[mac].poe_remaining, 2)
+    value = controller.api.devices[mac].poe_remaining
+    return round(value, 2) if value is not None else None
 
 
 @callback

@@ -83,7 +83,8 @@ class Device(APIItem):
 
     @property
     def poe_remaining(self) -> float | None:
-        return float(self._raw.get("poeRemain", None))
+        value = self._raw.get("poeRemain")
+        return float(value) if value is not None else None
 
     @property
     def memory(self) -> int:
