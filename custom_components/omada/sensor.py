@@ -575,7 +575,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].poe_support,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "PoE power remaing",
+        name_fn=lambda *_: "PoE power remaining",
         unique_id_fn=unique_id_fn,
         value_fn=device_poe_remaining_value_fn
     ),
