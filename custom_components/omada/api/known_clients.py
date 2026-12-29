@@ -16,7 +16,11 @@ class KnownClients(APIItems):
         )
 
     async def async_set_block(self, mac: str, block: bool) -> None:
-        await self._request("POST", "/cmd/clients/{}/{}".format(mac, block and "block" or "unblock"))
+        await self._request(
+            "POST",
+            "/cmd/clients/{}/{}".format(mac, block and "block" or "unblock"),
+            json={},
+        )
 
 class KnownClient(APIItem):
     @property
