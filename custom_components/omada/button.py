@@ -28,6 +28,7 @@ from .omada_controller_entity import (
 )
 
 AI_OPTIMIZATION_BUTTON = "ai_optimization"
+WLAN_GLOBAL_OPTIMIZATION_BUTTON = "wlan_global_optimization"
 RECONNECT_ALL_CLIENTS_BUTTON = "reconnect_all_clients"
 REBOOT_BUTTON = "reboot"
 RECONNECT_BUTTON = "reconnect"
@@ -35,8 +36,12 @@ RECONNECT_BUTTON = "reconnect"
 LOGGER = logging.getLogger(__name__)
 
 @callback
-async def start_rf_planning_fn(api: Controller) -> None:
-    await api.start_rf_planning()
+async def start_wlan_partial_optimization_fn(api: Controller) -> None:
+    await api.start_rf_planning(1)
+
+@callback
+async def start_wlan_global_optimization_fn(api: Controller) -> None:
+    await api.start_rf_planning(0)
 
 @callback
 async def reconnect_all_clients_fn(api: Controller) -> None:
@@ -106,9 +111,21 @@ CONTROLLER_ENTITY_DESCRIPTIONS: dict[
         icon="mdi:chart-box",
         available_fn=lambda controller: controller.available,
         device_info_fn=controller_device_info_fn,
-        name_fn=lambda *_: "Start WLAN Optimization",
+        name_fn=lambda *_: "Start WLAN Partial Optimization",
         unique_id_fn=controller_unique_id_fn,
-        activate_fn=start_rf_planning_fn
+        activate_fn=start_wlan_partial_optimization_fn
+    ),
+    WLAN_GLOBAL_OPTIMIZATION_BUTTON: OmadaControllerButtonEntityDescription(
+        domain=DOMAIN,
+        key=WLAN_GLOBAL_OPTIMIZATION_BUTTON,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        has_entity_name=True,
+        icon="mdi:chart-box-outline",
+        available_fn=lambda controller: controller.available,
+        device_info_fn=controller_device_info_fn,
+        name_fn=lambda *_: "Start WLAN Global Optimization",
+        unique_id_fn=controller_unique_id_fn,
+        activate_fn=start_wlan_global_optimization_fn
     ),
     RECONNECT_ALL_CLIENTS_BUTTON: OmadaControllerButtonEntityDescription(
         domain=DOMAIN,
