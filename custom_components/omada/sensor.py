@@ -415,7 +415,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
         has_entity_name=True,
         icon="mdi:signal",
-        allowed_fn=lambda controller, mac: (controller.option_device_clients_sensors and
+        allowed_fn=lambda controller, mac: (controller.option_client_bandwidth_sensors and
                                             controller.option_track_clients and
                                             controller.is_client_allowed(mac)),
         supported_fn=lambda controller, mac: controller.api.known_clients[mac].wireless,
@@ -432,7 +432,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS,
         has_entity_name=True,
         icon="mdi:signal",
-        allowed_fn=lambda controller, mac: (controller.option_device_clients_sensors and
+        allowed_fn=lambda controller, mac: (controller.option_client_bandwidth_sensors and
                                             controller.option_track_clients and
                                             controller.is_client_allowed(mac)),
         supported_fn=lambda controller, mac: controller.api.known_clients[mac].wireless,
