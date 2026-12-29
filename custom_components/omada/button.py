@@ -111,7 +111,7 @@ CONTROLLER_ENTITY_DESCRIPTIONS: dict[
         icon="mdi:chart-box",
         available_fn=lambda controller: controller.available,
         device_info_fn=controller_device_info_fn,
-        name_fn=lambda *_: "Start WLAN Partial Optimization",
+        name_fn=lambda *_: "Start WLAN partial optimization",
         unique_id_fn=controller_unique_id_fn,
         activate_fn=start_wlan_partial_optimization_fn
     ),
@@ -123,7 +123,7 @@ CONTROLLER_ENTITY_DESCRIPTIONS: dict[
         icon="mdi:chart-box-outline",
         available_fn=lambda controller: controller.available,
         device_info_fn=controller_device_info_fn,
-        name_fn=lambda *_: "Start WLAN Global Optimization",
+        name_fn=lambda *_: "Start WLAN global optimization",
         unique_id_fn=controller_unique_id_fn,
         activate_fn=start_wlan_global_optimization_fn
     ),
@@ -135,7 +135,7 @@ CONTROLLER_ENTITY_DESCRIPTIONS: dict[
         icon="mdi:chart-box",
         available_fn=lambda controller: controller.available,
         device_info_fn=controller_device_info_fn,
-        name_fn=lambda *_: "Reconnect All Clients",
+        name_fn=lambda *_: "Reconnect all clients",
         unique_id_fn=controller_unique_id_fn,
         activate_fn=reconnect_all_clients_fn
     )

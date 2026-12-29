@@ -387,7 +387,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.known_clients[mac].wireless,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=client_device_info_fn,
-        name_fn=lambda *_: "RX Activity",
+        name_fn=lambda *_: "RX activity",
         unique_id_fn=unique_id_fn,
         value_fn=client_rx_value_fn
     ),
@@ -404,7 +404,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.known_clients[mac].wireless,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=client_device_info_fn,
-        name_fn=lambda *_: "TX Activity",
+        name_fn=lambda *_: "TX activity",
         unique_id_fn=unique_id_fn,
         value_fn=client_tx_value_fn
     ),
@@ -511,7 +511,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "RX Activity",
+        name_fn=lambda *_: "RX activity",
         unique_id_fn=unique_id_fn,
         value_fn=device_rx_value_fn
     ),
@@ -527,7 +527,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "TX Activity",
+        name_fn=lambda *_: "TX activity",
         unique_id_fn=unique_id_fn,
         value_fn=device_tx_value_fn
     ),
@@ -543,7 +543,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "CPU Usage",
+        name_fn=lambda *_: "CPU usage",
         unique_id_fn=unique_id_fn,
         value_fn=device_cpu_value_fn
     ),
@@ -559,7 +559,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "Memory Usage",
+        name_fn=lambda *_: "Memory usage",
         unique_id_fn=unique_id_fn,
         value_fn=device_memory_value_fn
     ),
@@ -628,7 +628,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_2ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "2.4Ghz Clients",
+        name_fn=lambda *_: "2.4GHz clients",
         unique_id_fn=unique_id_fn,
         value_fn=device_clients_2g_value_fn
     ),
@@ -644,7 +644,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_5ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "5Ghz Clients",
+        name_fn=lambda *_: "5GHz clients",
         unique_id_fn=unique_id_fn,
         value_fn=device_clients_5g_value_fn
     ),
@@ -660,7 +660,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_6ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "6Ghz Clients",
+        name_fn=lambda *_: "6GHz clients",
         unique_id_fn=unique_id_fn,
         value_fn=device_clients_6g_value_fn
     ),
@@ -708,7 +708,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "2.4Ghz TX Utilization",
+        name_fn=lambda *_: "2.4GHz TX utilization",
         unique_id_fn=unique_id_fn,
         value_fn=device_tx_utilization_2g_value_fn
     ),
@@ -724,7 +724,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_5ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "5Ghz TX Utilization",
+        name_fn=lambda *_: "5GHz TX utilization",
         unique_id_fn=unique_id_fn,
         value_fn=device_tx_utilization_5g_value_fn
     ),
@@ -740,7 +740,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_6ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "6Ghz TX Utilization",
+        name_fn=lambda *_: "6GHz TX utilization",
         unique_id_fn=unique_id_fn,
         value_fn=device_tx_utilization_6g_value_fn
     ),
@@ -756,7 +756,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_2ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "2.4Ghz RX Utilization",
+        name_fn=lambda *_: "2.4GHz RX utilization",
         unique_id_fn=unique_id_fn,
         value_fn=device_rx_utilization_2g_value_fn
     ),
@@ -772,7 +772,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_5ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "5Ghz RX Utilization",
+        name_fn=lambda *_: "5GHz RX utilization",
         unique_id_fn=unique_id_fn,
         value_fn=device_rx_utilization_5g_value_fn
     ),
@@ -788,7 +788,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_6ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "6Ghz RX Utilization",
+        name_fn=lambda *_: "6GHz RX utilization",
         unique_id_fn=unique_id_fn,
         value_fn=device_rx_utilization_6g_value_fn
     ),
@@ -804,7 +804,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "2.4Ghz Interference",
+        name_fn=lambda *_: "2.4GHz interference",
         unique_id_fn=unique_id_fn,
         value_fn=device_inter_utilization_2g_value_fn
     ),
@@ -820,7 +820,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_5ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "5Ghz Interference",
+        name_fn=lambda *_: "5GHz interference",
         unique_id_fn=unique_id_fn,
         value_fn=device_inter_utilization_5g_value_fn
     ),
@@ -836,7 +836,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_6ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "6Ghz Interference",
+        name_fn=lambda *_: "6GHz interference",
         unique_id_fn=unique_id_fn,
         value_fn=device_inter_utilization_6g_value_fn
     )
