@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import homeassistant.helpers.config_validation as cv
@@ -184,6 +185,81 @@ class OmadaFlowHandler(config_entries.ConfigFlow, domain=OMADA_DOMAIN):
 
         return self.async_show_form(
             step_id="reconfigure",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_URL, default=current_data.get(CONF_URL, "")
+                    ): str,
+                    vol.Optional(
+                        CONF_SITE, default=current_data.get(CONF_SITE, "Default")
+                    ): str,
+                    vol.Required(
+                        CONF_USERNAME, default=current_data.get(CONF_USERNAME, "")
+                    ): str,
+                    vol.Required(CONF_PASSWORD): str,
+                    vol.Optional(
+                        CONF_VERIFY_SSL, default=current_data.get(CONF_VERIFY_SSL, True)
+                    ): bool,
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """Handle reauthentication when Omada credentials fail."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Update credentials and reload the existing config entry."""
+        errors = {}
+        reauth_entry = self._get_reauth_entry()
+
+        if user_input is not None:
+            user_input[CONF_URL] = user_input[CONF_URL].strip("/")
+
+            try:
+                controller = await get_api_controller(
+                    self.hass,
+                    user_input[CONF_URL],
+                    user_input[CONF_USERNAME],
+                    user_input[CONF_PASSWORD],
+                    30,
+                    user_input[CONF_SITE],
+                    user_input[CONF_VERIFY_SSL],
+                )
+
+                # Unload before updating the entry to avoid firing the update
+                # listener while manually reloading the integration.
+                await self.hass.config_entries.async_unload(reauth_entry.entry_id)
+                self.hass.config_entries.async_update_entry(
+                    reauth_entry,
+                    title=f"{controller.name}: {controller.site}",
+                    data=user_input,
+                )
+                await self.hass.config_entries.async_setup(reauth_entry.entry_id)
+                return self.async_abort(reason="reauth_successful")
+
+            except (LoginFailed, LoginRequired):
+                errors["base"] = "faulty_credentials"
+            except InvalidURLError:
+                errors["base"] = "invalid_url"
+            except SSLError:
+                errors["base"] = "ssl_error"
+            except UnknownSite:
+                errors["base"] = "unknown_site"
+            except UnsupportedVersion:
+                errors["base"] = "unsupported_version"
+            except RequestError:
+                errors["base"] = "service_unavailable"
+            except OmadaApiException:
+                errors["base"] = "api_error"
+
+        current_data = reauth_entry.data
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
             data_schema=vol.Schema(
                 {
                     vol.Required(

@@ -55,6 +55,7 @@ class UnsupportedVersion(RequestError):
 
 
 API_ERRORS = {
+    -1200: LoginRequired,
     -30109: LoginFailed,
     -1600: RequestError,
     -1005: OperationForbidden,

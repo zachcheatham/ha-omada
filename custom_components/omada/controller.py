@@ -18,7 +18,7 @@ from homeassistant.helpers.event import async_track_time_interval
 
 from .api.controller import Controller
 from .api.clients import Client, CONNECT_TYPE_WIRELESS_GUEST, CONNECT_TYPE_WIRELESS_USER, CONNECT_TYPE_WIRED_USER
-from .api.errors import (LoginFailed, OmadaApiException,
+from .api.errors import (HttpErrorCode, LoginFailed, OmadaApiException,
                          OperationForbidden, RequestError, LoginRequired, UnknownSite)
 from .const import (CONF_SITE, CONF_SSID_FILTER, CONF_DISCONNECT_TIMEOUT,
                     CONF_SCAN_INTERVAL, CONF_SCAN_INTERVAL_DETAILS, CONF_TRACK_CLIENTS,
@@ -55,6 +55,7 @@ class OmadaController:
         self.option_device_radio_utilization_sensors = False
         self.option_device_controls = False
         self.available = True
+        self._auth_failed = False
 
         self.load_config_entry_options()
 
@@ -144,7 +145,21 @@ class OmadaController:
 
         self._config_entry.add_update_listener(self.async_config_entry_updated)
 
+    def _handle_auth_failure(self, err: Exception) -> None:
+        if self._auth_failed:
+            return
+        self._auth_failed = True
+        LOGGER.error(
+            "Authentication failed for Omada controller at %s. Stopping automatic login attempts until reauthenticated: %s",
+            self.url, err
+        )
+        self._config_entry.async_start_reauth(self.hass)
+
     async def async_update(self, event_time: datetime = None):
+
+        if self._auth_failed:
+            LOGGER.debug("Skipping update because Omada authentication failed")
+            return
 
         LOGGER.debug("Polling controller...")
 
@@ -166,16 +181,33 @@ class OmadaController:
                 available = True
 
                 break
-            except LoginRequired:
+            except (LoginRequired, LoginFailed) as err:
                 LOGGER.warning(
-                    "Token possibly expired to Omada API. Renewing...")
-                await self.api.login()
+                    "Omada session expired or invalid. Renewing login: %s", err)
+            except HttpErrorCode as err:
+                if str(err.code) not in ("401", "403"):
+                    LOGGER.error("Unable to connect to Omada: %s", err)
+                    break
+                LOGGER.warning(
+                    "Omada session unauthorized. Renewing login: %s", err)
             except RequestError as err:
-                LOGGER.error(
-                    "Unable to connect to Omada: %s. Renewing login...", err)
-                await self.api.login()
+                LOGGER.error("Unable to connect to Omada: %s", err)
+                break
             except OmadaApiException as err:
                 LOGGER.error("Omada API error: %s", err)
+                break
+
+            try:
+                await self.api.login()
+            except (LoginFailed, LoginRequired) as err:
+                self._handle_auth_failure(err)
+                break
+            except RequestError as err:
+                LOGGER.error("Unable to connect to Omada during login: %s", err)
+                break
+            except OmadaApiException as err:
+                LOGGER.error("Omada API error during login: %s", err)
+                break
 
         self.available = available
         if update_all:

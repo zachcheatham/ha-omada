@@ -18,6 +18,15 @@
           "password": "Password",
           "verify_ssl": "Verify SSL"
         }
+      },
+      "reauth_confirm": {
+        "data": {
+          "url": "URL",
+          "site": "Site",
+          "username": "Username",
+          "password": "Password",
+          "verify_ssl": "Verify SSL"
+        }
       }
     },
     "error": {
@@ -30,7 +39,8 @@
       "unsupported_version": "Unsupported controller version. Please upgrade your Omada controller."
     },
     "abort": {
-      "reconfigure_successful": "Re-configuration was successful."
+      "reconfigure_successful": "Re-configuration was successful.",
+      "reauth_successful": "Re-authentication was successful."
     }
   },
   "options": {
