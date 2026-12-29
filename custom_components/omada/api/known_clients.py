@@ -40,12 +40,12 @@ class KnownClient(APIItem):
         return self._raw.get("guest", False)
 
     @property
-    def download(self) -> int:
-        return self._raw.get("download", 0)
+    def download(self) -> int | None:
+        return self._raw.get("download")
 
     @property
-    def upload(self) -> int:
-        return self._raw.get("upload", 0)
+    def upload(self) -> int | None:
+        return self._raw.get("upload")
 
     @property
     def duration(self) -> int:

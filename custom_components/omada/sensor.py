@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, Mapping
 
 from homeassistant.components.sensor import (DOMAIN, SensorDeviceClass, SensorEntity,
-                                             SensorEntityDescription)
+                                             SensorEntityDescription, SensorStateClass)
 from homeassistant.const import (UnitOfInformation, UnitOfDataRate, UnitOfPower,
                                  SIGNAL_STRENGTH_DECIBELS,
                                  SIGNAL_STRENGTH_DECIBELS_MILLIWATT, PERCENTAGE)
@@ -74,23 +74,31 @@ def controller_clients_extra_attributes_fn(controller: OmadaController) -> Mappi
 
 
 @callback
-def client_download_value_fn(controller: OmadaController, mac: str) -> float:
+def client_download_value_fn(controller: OmadaController, mac: str) -> float | None:
     """Retrieve client total download value and convert to MB"""
 
     known_bandwidth = controller.api.known_clients[mac].download
+    if known_bandwidth is None:
+        return None
     if mac in controller.api.clients:
-        known_bandwidth += controller.api.clients[mac].traffic_down
+        traffic_down = controller.api.clients[mac].traffic_down
+        if traffic_down is not None:
+            known_bandwidth += traffic_down
 
     return round(known_bandwidth / 1048576, 2)
 
 
 @callback
-def client_upload_value_fn(controller: OmadaController, mac: str) -> float:
+def client_upload_value_fn(controller: OmadaController, mac: str) -> float | None:
     """Retrieve client total upload value and convert to MB"""
 
     known_bandwidth = controller.api.known_clients[mac].upload
+    if known_bandwidth is None:
+        return None
     if mac in controller.api.clients:
-        known_bandwidth += controller.api.clients[mac].traffic_up
+        traffic_up = controller.api.clients[mac].traffic_up
+        if traffic_up is not None:
+            known_bandwidth += traffic_up
 
     return round(known_bandwidth / 1048576, 2)
 
@@ -138,15 +146,17 @@ def client_uptime_value_fn(controller: OmadaController, mac: str) -> int:
 
 
 @callback
-def device_download_value_fn(controller: OmadaController, mac: str) -> float:
-    """Retrieve client total download value and convert to MB"""
-    return round(controller.api.devices[mac].download / 1048576, 2)
+def device_download_value_fn(controller: OmadaController, mac: str) -> float | None:
+    """Retrieve device total download value and convert to MB"""
+    value = controller.api.devices[mac].download
+    return round(value / 1048576, 2) if value is not None else None
 
 
 @callback
-def device_upload_value_fn(controller: OmadaController, mac: str) -> float:
-    """Retrieve client total upload value and convert to MB"""
-    return round(controller.api.devices[mac].upload / 1048576, 2)
+def device_upload_value_fn(controller: OmadaController, mac: str) -> float | None:
+    """Retrieve device total upload value and convert to MB"""
+    value = controller.api.devices[mac].upload
+    return round(value / 1048576, 2) if value is not None else None
 
 
 @callback
@@ -327,6 +337,7 @@ CONTROLLER_ENTITY_DESCRIPTIONS: Dict[str, OmadaControllerSensorEntityDescription
     CLIENTS_SENSOR: OmadaControllerSensorEntityDescription(
         domain=DOMAIN,
         key=CLIENTS_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -343,6 +354,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     DOWNLOAD_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=DOWNLOAD_SENSOR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfInformation.MEGABYTES,
         has_entity_name=True,
@@ -360,6 +372,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     UPLOAD_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=UPLOAD_SENSOR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfInformation.MEGABYTES,
         has_entity_name=True,
@@ -377,6 +390,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     RX_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=RX_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfDataRate.MEGABYTES_PER_SECOND,
         has_entity_name=True,
@@ -394,6 +408,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     TX_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=TX_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfDataRate.MEGABYTES_PER_SECOND,
         has_entity_name=True,
@@ -411,6 +426,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     RSSI_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=RSSI_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
         has_entity_name=True,
@@ -428,6 +444,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     SNR_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=SNR_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS,
         has_entity_name=True,
@@ -470,6 +487,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     DOWNLOAD_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=DOWNLOAD_SENSOR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfInformation.MEGABYTES,
         has_entity_name=True,
@@ -486,6 +504,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     UPLOAD_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=UPLOAD_SENSOR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfInformation.MEGABYTES,
         has_entity_name=True,
@@ -502,6 +521,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     RX_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=RX_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfDataRate.MEGABYTES_PER_SECOND,
         has_entity_name=True,
@@ -518,6 +538,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     TX_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=TX_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfDataRate.MEGABYTES_PER_SECOND,
         has_entity_name=True,
@@ -534,6 +555,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     CPU_USAGE_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=CPU_USAGE_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -550,6 +572,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     MEMORY_USAGE_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=MEMORY_USAGE_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -566,6 +589,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     POE_REMAINING: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=POE_REMAINING,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfPower.WATT,
         has_entity_name=True,
@@ -603,6 +627,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     CLIENTS_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=CLIENTS_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -619,6 +644,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     CLIENTS_2G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=CLIENTS_2G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -635,6 +661,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     CLIENTS_5G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=CLIENTS_5G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -651,6 +678,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     CLIENTS_6G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=CLIENTS_6G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -667,6 +695,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     GUESTS_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=GUESTS_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -683,6 +712,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     USERS_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=USERS_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -699,6 +729,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     TX_UTILIZATION_2G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=TX_UTILIZATION_2G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -715,6 +746,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     TX_UTILIZATION_5G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=TX_UTILIZATION_5G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -731,6 +763,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     TX_UTILIZATION_6G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=TX_UTILIZATION_6G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -747,6 +780,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     RX_UTILIZATION_2G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=RX_UTILIZATION_2G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -763,6 +797,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     RX_UTILIZATION_5G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=RX_UTILIZATION_5G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -779,6 +814,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     RX_UTILIZATION_6G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=RX_UTILIZATION_6G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -795,6 +831,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     INTER_UTILIZATION_2G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=INTER_UTILIZATION_2G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -811,6 +848,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     INTER_UTILIZATION_5G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=INTER_UTILIZATION_5G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -827,6 +865,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     INTER_UTILIZATION_6G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=INTER_UTILIZATION_6G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -945,6 +984,13 @@ class OmadaSensorEntity(OmadaEntity, SensorEntity):
         super().__init__(mac, controller, description)
 
         self.update_value(force_update=True)
+
+    @property
+    def available(self) -> bool:
+        return (
+            self.entity_description.available_fn(self.controller, self._mac)
+            and self._attr_native_value is not None
+        )
 
     def update_value(self, force_update=False) -> bool:
         """Update value. Returns true if state should update."""

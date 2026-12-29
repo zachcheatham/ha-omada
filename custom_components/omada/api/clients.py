@@ -145,12 +145,12 @@ class Client(APIItem):
         return self._raw.get("activity", 0)
 
     @property
-    def traffic_down(self) -> int:
-        return self._raw.get("trafficDown", 0)
+    def traffic_down(self) -> int | None:
+        return self._raw.get("trafficDown")
 
     @property
-    def traffic_up(self) -> int:
-        return self._raw.get("trafficUp", 0)
+    def traffic_up(self) -> int | None:
+        return self._raw.get("trafficUp")
 
     @property
     def uptime(self) -> int:
