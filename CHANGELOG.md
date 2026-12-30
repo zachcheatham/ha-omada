@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.11.1
+- Fix issue with client reconnect API call (#132)
+
 ## 0.11.0
 - Added WLAN Global Optimization button and fixed WLAN Optimization request payload for newer controllers (#173)
 - Added reauthentication flow and stopped automatic login retries to prevent Omada account lockouts (#165)
