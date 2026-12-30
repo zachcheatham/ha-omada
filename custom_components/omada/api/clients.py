@@ -50,7 +50,11 @@ class Clients(APIItems):
         return super().build_update_request()
 
     async def async_reconnect(self, mac: str) -> None:
-        await self._request("POST", "/cmd/clients/{}/reconnect".format(mac))
+        await self._request(
+            "POST",
+            "/cmd/clients/{}/reconnect".format(mac),
+            json={},
+        )
 
 class Client(APIItem):
     """Defines all the properties for a Client"""
