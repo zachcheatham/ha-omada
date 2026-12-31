@@ -22,6 +22,17 @@
           "password": "[%key:common::config_flow::data::password%]",
           "verify_ssl": "[%key:common::config_flow::data::verify_ssl%]"
         }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate TP-Link Omada Controller",
+        "description": "Update the credentials for your Omada Controller.",
+        "data": {
+          "url": "[%key:common::config_flow::data::url%]",
+          "site": "[%key:common::config_flow::data::site%]",
+          "username": "[%key:common::config_flow::data::username%]",
+          "password": "[%key:common::config_flow::data::password%]",
+          "verify_ssl": "[%key:common::config_flow::data::verify_ssl%]"
+        }
       }
     },
     "error": {
@@ -29,7 +40,8 @@
       "faulty_credentials": "[%key:common::config_flow::error::faulty_credentials%]"
     },
     "abort": {
-      "reconfigure_successful": "[%key:common::config_flow::abort::reconfigure_successful%]"
+      "reconfigure_successful": "[%key:common::config_flow::abort::reconfigure_successful%]",
+      "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]"
     }
   },
   "options": {
@@ -46,7 +58,7 @@
       },
       "client_options": {
         "data": {
-          "enable_client_bandwidth_sensors": "Enable bandwidth sensors",
+          "enable_client_bandwidth_sensors": "Enable bandwidth and signal sensors",
           "enable_client_uptime_sensors": "Enable uptime sensors",
           "enable_client_block_switch": "Enable client block switch",
           "disconnect_timeout": "Client disconnect timeout (minutes)",

@@ -7,8 +7,20 @@ class KnownClients(APIItems):
     def __init__(self, request):
         super().__init__(request, END_POINT, "mac", KnownClient, data_key="data")
 
+    def build_update_request(self):
+        return (
+            "GET",
+            self._end_point,
+            [("currentPage", "1"), ("currentPageSize", "1000000")],
+            None,
+        )
+
     async def async_set_block(self, mac: str, block: bool) -> None:
-        await self._request("POST", "/cmd/clients/{}/{}".format(mac, block and "block" or "unblock"))
+        await self._request(
+            "POST",
+            "/cmd/clients/{}/{}".format(mac, block and "block" or "unblock"),
+            json={},
+        )
 
 class KnownClient(APIItem):
     @property
@@ -28,12 +40,12 @@ class KnownClient(APIItem):
         return self._raw.get("guest", False)
 
     @property
-    def download(self) -> int:
-        return self._raw.get("download", 0)
+    def download(self) -> int | None:
+        return self._raw.get("download")
 
     @property
-    def upload(self) -> int:
-        return self._raw.get("upload", 0)
+    def upload(self) -> int | None:
+        return self._raw.get("upload")
 
     @property
     def duration(self) -> int:

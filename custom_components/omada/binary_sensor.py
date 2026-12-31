@@ -93,7 +93,7 @@ CONTROLLER_ENTITY_DESCRIPTIONS: dict[
         icon="mdi:chart-box",
         available_fn=lambda controller: controller.available,
         device_info_fn=controller_device_info_fn,
-        name_fn=lambda *_: "WLAN Optimization Running",
+        name_fn=lambda *_: "WLAN optimization running",
         unique_id_fn=controller_unique_id_fn,
         value_fn=rf_planning_state_value_fn,
     )
@@ -112,7 +112,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaBinarySensorEntityDescription] = {
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=client_device_info_fn,
-        name_fn=lambda *_: "Power Save",
+        name_fn=lambda *_: "Power save",
         unique_id_fn=unique_id_fn,
         value_fn=client_power_save_value_fn
     )

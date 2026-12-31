@@ -86,13 +86,6 @@ DEVICE_ATTRIBUTES = [
 ]
 
 @callback
-def client_name_fn(api: Controller, mac: str, _) -> str:
-    if mac in api.known_clients:
-        return api.known_clients[mac].name
-    else:
-        return mac
-
-@callback
 def client_connected_fn(controller: OmadaController, mac: str) -> bool:
     """Retrieve if clients are connected if they are currently connected to an AP or if they were last connected in the last option_disconnect_timeout minutes"""
     return (mac in controller.api.clients or
@@ -129,13 +122,6 @@ def client_attributes_fn(controller: OmadaController, mac: str) -> bool:
                 attributes[k] = getattr(client, k)
 
     return attributes
-
-@callback
-def device_name_fn(api: Controller, mac: str, _) -> str:
-    if mac in api.devices:
-        return api.devices[mac].name
-    else:
-        return mac
 
 @callback
 def device_connected_fn(controller: OmadaController, mac: str) -> bool:
@@ -179,12 +165,13 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaDeviceTrackerEntityDescription] = {
     CLIENT_TRACKER: OmadaDeviceTrackerEntityDescription(
         domain=DOMAIN,
         key=CLIENT_TRACKER,
+        has_entity_name=True,
         allowed_fn=lambda controller, mac: (controller.option_track_clients and
                                             controller.is_client_allowed(mac)),
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=client_device_info_fn,
-        name_fn=client_name_fn,
+        name_fn=lambda *_: None,
         unique_id_fn=lambda mac, _: mac,
         connected_fn=client_connected_fn,
         extra_attributes_fn=client_attributes_fn
@@ -196,11 +183,12 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaDeviceTrackerEntityDescription] = {
     DEVICE_TRACKER: OmadaDeviceTrackerEntityDescription(
         domain=DOMAIN,
         key=DEVICE_TRACKER,
+        has_entity_name=True,
         allowed_fn=lambda controller, _: controller.option_track_devices,
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=device_name_fn,
+        name_fn=lambda *_: None,
         unique_id_fn=lambda mac, _: mac,
         connected_fn=device_connected_fn,
         extra_attributes_fn=device_attributes_fn

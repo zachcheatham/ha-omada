@@ -83,7 +83,8 @@ class Device(APIItem):
 
     @property
     def poe_remaining(self) -> float | None:
-        return float(self._raw.get("poeRemain", None))
+        value = self._raw.get("poeRemain")
+        return float(value) if value is not None else None
 
     @property
     def memory(self) -> int:
@@ -224,12 +225,14 @@ class Device(APIItem):
     # Throughput
 
     @property
-    def upload(self) -> int:
-        return int(self._raw.get("upload", 0))
+    def upload(self) -> int | None:
+        value = self._raw.get("upload")
+        return int(value) if value is not None else None
 
     @property
-    def download(self) -> int:
-        return int(self._raw.get("download", 0))
+    def download(self) -> int | None:
+        value = self._raw.get("download")
+        return int(value) if value is not None else None
 
     @property
     def tx_rate(self) -> int:

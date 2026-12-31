@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, Mapping
 
 from homeassistant.components.sensor import (DOMAIN, SensorDeviceClass, SensorEntity,
-                                             SensorEntityDescription)
+                                             SensorEntityDescription, SensorStateClass)
 from homeassistant.const import (UnitOfInformation, UnitOfDataRate, UnitOfPower,
                                  SIGNAL_STRENGTH_DECIBELS,
                                  SIGNAL_STRENGTH_DECIBELS_MILLIWATT, PERCENTAGE)
@@ -74,23 +74,31 @@ def controller_clients_extra_attributes_fn(controller: OmadaController) -> Mappi
 
 
 @callback
-def client_download_value_fn(controller: OmadaController, mac: str) -> float:
+def client_download_value_fn(controller: OmadaController, mac: str) -> float | None:
     """Retrieve client total download value and convert to MB"""
 
     known_bandwidth = controller.api.known_clients[mac].download
+    if known_bandwidth is None:
+        return None
     if mac in controller.api.clients:
-        known_bandwidth += controller.api.clients[mac].traffic_down
+        traffic_down = controller.api.clients[mac].traffic_down
+        if traffic_down is not None:
+            known_bandwidth += traffic_down
 
     return round(known_bandwidth / 1048576, 2)
 
 
 @callback
-def client_upload_value_fn(controller: OmadaController, mac: str) -> float:
+def client_upload_value_fn(controller: OmadaController, mac: str) -> float | None:
     """Retrieve client total upload value and convert to MB"""
 
     known_bandwidth = controller.api.known_clients[mac].upload
+    if known_bandwidth is None:
+        return None
     if mac in controller.api.clients:
-        known_bandwidth += controller.api.clients[mac].traffic_up
+        traffic_up = controller.api.clients[mac].traffic_up
+        if traffic_up is not None:
+            known_bandwidth += traffic_up
 
     return round(known_bandwidth / 1048576, 2)
 
@@ -138,15 +146,17 @@ def client_uptime_value_fn(controller: OmadaController, mac: str) -> int:
 
 
 @callback
-def device_download_value_fn(controller: OmadaController, mac: str) -> float:
-    """Retrieve client total download value and convert to MB"""
-    return round(controller.api.devices[mac].download / 1048576, 2)
+def device_download_value_fn(controller: OmadaController, mac: str) -> float | None:
+    """Retrieve device total download value and convert to MB"""
+    value = controller.api.devices[mac].download
+    return round(value / 1048576, 2) if value is not None else None
 
 
 @callback
-def device_upload_value_fn(controller: OmadaController, mac: str) -> float:
-    """Retrieve client total upload value and convert to MB"""
-    return round(controller.api.devices[mac].upload / 1048576, 2)
+def device_upload_value_fn(controller: OmadaController, mac: str) -> float | None:
+    """Retrieve device total upload value and convert to MB"""
+    value = controller.api.devices[mac].upload
+    return round(value / 1048576, 2) if value is not None else None
 
 
 @callback
@@ -184,9 +194,10 @@ def device_memory_value_fn(controller: OmadaController, mac: str) -> int:
 
 
 @callback
-def device_poe_remaining_value_fn(controller: OmadaController, mac: str) -> int:
+def device_poe_remaining_value_fn(controller: OmadaController, mac: str) -> float | None:
     """Retrieve device current remaining poe power"""
-    return round(controller.api.devices[mac].poe_remaining, 2)
+    value = controller.api.devices[mac].poe_remaining
+    return round(value, 2) if value is not None else None
 
 
 @callback
@@ -326,6 +337,7 @@ CONTROLLER_ENTITY_DESCRIPTIONS: Dict[str, OmadaControllerSensorEntityDescription
     CLIENTS_SENSOR: OmadaControllerSensorEntityDescription(
         domain=DOMAIN,
         key=CLIENTS_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -342,6 +354,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     DOWNLOAD_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=DOWNLOAD_SENSOR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfInformation.MEGABYTES,
         has_entity_name=True,
@@ -359,6 +372,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     UPLOAD_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=UPLOAD_SENSOR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfInformation.MEGABYTES,
         has_entity_name=True,
@@ -376,6 +390,7 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     RX_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=RX_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfDataRate.MEGABYTES_PER_SECOND,
         has_entity_name=True,
@@ -386,13 +401,14 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.known_clients[mac].wireless,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=client_device_info_fn,
-        name_fn=lambda *_: "RX Activity",
+        name_fn=lambda *_: "RX activity",
         unique_id_fn=unique_id_fn,
         value_fn=client_rx_value_fn
     ),
     TX_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=TX_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfDataRate.MEGABYTES_PER_SECOND,
         has_entity_name=True,
@@ -403,18 +419,19 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.known_clients[mac].wireless,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=client_device_info_fn,
-        name_fn=lambda *_: "TX Activity",
+        name_fn=lambda *_: "TX activity",
         unique_id_fn=unique_id_fn,
         value_fn=client_tx_value_fn
     ),
     RSSI_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=RSSI_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
         has_entity_name=True,
         icon="mdi:signal",
-        allowed_fn=lambda controller, mac: (controller.option_device_clients_sensors and
+        allowed_fn=lambda controller, mac: (controller.option_client_bandwidth_sensors and
                                             controller.option_track_clients and
                                             controller.is_client_allowed(mac)),
         supported_fn=lambda controller, mac: controller.api.known_clients[mac].wireless,
@@ -427,11 +444,12 @@ CLIENT_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     SNR_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=SNR_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS,
         has_entity_name=True,
         icon="mdi:signal",
-        allowed_fn=lambda controller, mac: (controller.option_device_clients_sensors and
+        allowed_fn=lambda controller, mac: (controller.option_client_bandwidth_sensors and
                                             controller.option_track_clients and
                                             controller.is_client_allowed(mac)),
         supported_fn=lambda controller, mac: controller.api.known_clients[mac].wireless,
@@ -469,6 +487,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     DOWNLOAD_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=DOWNLOAD_SENSOR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfInformation.MEGABYTES,
         has_entity_name=True,
@@ -485,6 +504,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     UPLOAD_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=UPLOAD_SENSOR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfInformation.MEGABYTES,
         has_entity_name=True,
@@ -501,6 +521,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     RX_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=RX_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfDataRate.MEGABYTES_PER_SECOND,
         has_entity_name=True,
@@ -510,13 +531,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "RX Activity",
+        name_fn=lambda *_: "RX activity",
         unique_id_fn=unique_id_fn,
         value_fn=device_rx_value_fn
     ),
     TX_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=TX_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfDataRate.MEGABYTES_PER_SECOND,
         has_entity_name=True,
@@ -526,13 +548,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "TX Activity",
+        name_fn=lambda *_: "TX activity",
         unique_id_fn=unique_id_fn,
         value_fn=device_tx_value_fn
     ),
     CPU_USAGE_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=CPU_USAGE_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -542,13 +565,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "CPU Usage",
+        name_fn=lambda *_: "CPU usage",
         unique_id_fn=unique_id_fn,
         value_fn=device_cpu_value_fn
     ),
     MEMORY_USAGE_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=MEMORY_USAGE_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -558,13 +582,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "Memory Usage",
+        name_fn=lambda *_: "Memory usage",
         unique_id_fn=unique_id_fn,
         value_fn=device_memory_value_fn
     ),
     POE_REMAINING: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=POE_REMAINING,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfPower.WATT,
         has_entity_name=True,
@@ -574,7 +599,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].poe_support,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "PoE power remaing",
+        name_fn=lambda *_: "PoE power remaining",
         unique_id_fn=unique_id_fn,
         value_fn=device_poe_remaining_value_fn
     ),
@@ -602,6 +627,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     CLIENTS_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=CLIENTS_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -618,6 +644,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     CLIENTS_2G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=CLIENTS_2G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -627,13 +654,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_2ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "2.4Ghz Clients",
+        name_fn=lambda *_: "2.4GHz clients",
         unique_id_fn=unique_id_fn,
         value_fn=device_clients_2g_value_fn
     ),
     CLIENTS_5G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=CLIENTS_5G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -643,13 +671,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_5ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "5Ghz Clients",
+        name_fn=lambda *_: "5GHz clients",
         unique_id_fn=unique_id_fn,
         value_fn=device_clients_5g_value_fn
     ),
     CLIENTS_6G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=CLIENTS_6G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -659,13 +688,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_6ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "6Ghz Clients",
+        name_fn=lambda *_: "6GHz clients",
         unique_id_fn=unique_id_fn,
         value_fn=device_clients_6g_value_fn
     ),
     GUESTS_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=GUESTS_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -682,6 +712,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     USERS_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=USERS_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=CLIENTS,
         has_entity_name=True,
@@ -698,6 +729,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
     TX_UTILIZATION_2G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=TX_UTILIZATION_2G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -707,13 +739,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "2.4Ghz TX Utilization",
+        name_fn=lambda *_: "2.4GHz TX utilization",
         unique_id_fn=unique_id_fn,
         value_fn=device_tx_utilization_2g_value_fn
     ),
     TX_UTILIZATION_5G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=TX_UTILIZATION_5G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -723,13 +756,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_5ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "5Ghz TX Utilization",
+        name_fn=lambda *_: "5GHz TX utilization",
         unique_id_fn=unique_id_fn,
         value_fn=device_tx_utilization_5g_value_fn
     ),
     TX_UTILIZATION_6G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=TX_UTILIZATION_6G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -739,13 +773,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_6ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "6Ghz TX Utilization",
+        name_fn=lambda *_: "6GHz TX utilization",
         unique_id_fn=unique_id_fn,
         value_fn=device_tx_utilization_6g_value_fn
     ),
     RX_UTILIZATION_2G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=RX_UTILIZATION_2G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -755,13 +790,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_2ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "2.4Ghz RX Utilization",
+        name_fn=lambda *_: "2.4GHz RX utilization",
         unique_id_fn=unique_id_fn,
         value_fn=device_rx_utilization_2g_value_fn
     ),
     RX_UTILIZATION_5G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=RX_UTILIZATION_5G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -771,13 +807,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_5ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "5Ghz RX Utilization",
+        name_fn=lambda *_: "5GHz RX utilization",
         unique_id_fn=unique_id_fn,
         value_fn=device_rx_utilization_5g_value_fn
     ),
     RX_UTILIZATION_6G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=RX_UTILIZATION_6G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -787,13 +824,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_6ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "6Ghz RX Utilization",
+        name_fn=lambda *_: "6GHz RX utilization",
         unique_id_fn=unique_id_fn,
         value_fn=device_rx_utilization_6g_value_fn
     ),
     INTER_UTILIZATION_2G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=INTER_UTILIZATION_2G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -803,13 +841,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda *_: True,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "2.4Ghz Interference",
+        name_fn=lambda *_: "2.4GHz interference",
         unique_id_fn=unique_id_fn,
         value_fn=device_inter_utilization_2g_value_fn
     ),
     INTER_UTILIZATION_5G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=INTER_UTILIZATION_5G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -819,13 +858,14 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_5ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "5Ghz Interference",
+        name_fn=lambda *_: "5GHz interference",
         unique_id_fn=unique_id_fn,
         value_fn=device_inter_utilization_5g_value_fn
     ),
     INTER_UTILIZATION_6G_SENSOR: OmadaSensorEntityDescription(
         domain=DOMAIN,
         key=INTER_UTILIZATION_6G_SENSOR,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=PERCENTAGE,
         has_entity_name=True,
@@ -835,7 +875,7 @@ DEVICE_ENTITY_DESCRIPTIONS: Dict[str, OmadaSensorEntityDescription] = {
         supported_fn=lambda controller, mac: controller.api.devices[mac].radio_enabled_6ghz,
         available_fn=lambda controller, _: controller.available,
         device_info_fn=device_device_info_fn,
-        name_fn=lambda *_: "6Ghz Interference",
+        name_fn=lambda *_: "6GHz interference",
         unique_id_fn=unique_id_fn,
         value_fn=device_inter_utilization_6g_value_fn
     )
@@ -944,6 +984,13 @@ class OmadaSensorEntity(OmadaEntity, SensorEntity):
         super().__init__(mac, controller, description)
 
         self.update_value(force_update=True)
+
+    @property
+    def available(self) -> bool:
+        return (
+            self.entity_description.available_fn(self.controller, self._mac)
+            and self._attr_native_value is not None
+        )
 
     def update_value(self, force_update=False) -> bool:
         """Update value. Returns true if state should update."""
