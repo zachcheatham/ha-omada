@@ -1,6 +1,14 @@
+import logging
+
 from .api import (APIItems, APIItem)
+from .errors import OmadaApiException
+
+LOGGER = logging.getLogger(__name__)
 
 END_POINT = "/clients"
+
+# Upper limit on pages requested per update, in case the controller never signals the last page
+MAX_PAGES = 100
 
 WIFI_MODE = [
     "11a",
@@ -48,23 +56,41 @@ class Clients(APIItems):
             )
 
         return super().build_update_request()
-        
+
     async def update(self, update_details: bool = False):
         if not self.use_v6_openapi:
             return await super().update(update_details)
 
         method, end_point, params, body = self.build_update_request()
-        rows = []
-        while True:
-            response = await self._request(method, end_point, params=params, json=body)
-            page = response["data"]
-            rows.extend(page)
-            if len(page) < body["pageSize"]:
-                break
-            body["page"] += 1
+        clients = {}
 
-        self._process_raw(rows)
-        
+        for page in range(1, MAX_PAGES + 1):
+            response = await self._request(method, end_point, params=params, json={**body, "page": page})
+
+            if self._data_key not in response:
+                raise OmadaApiException(
+                    f"Unable to parse {end_point}: '{self._data_key}' array not available in response.")
+
+            rows = response[self._data_key]
+            total = response.get("totalRows")
+            previous_count = len(clients)
+            clients.update((row[self._key], row) for row in rows)
+
+            # An empty or fully repeated page means the controller has nothing more to give us, or ignores "page".
+            if len(clients) == previous_count:
+                break
+
+            # Prefer the reported total, as the controller may return fewer rows per page than requested.
+            if total is not None:
+                if len(clients) >= total:
+                    break
+            elif len(rows) < body["pageSize"]:
+                break
+        else:
+            LOGGER.warning("Stopped retrieving clients after %s pages. Some clients may be missing.", MAX_PAGES)
+
+        self._process_raw(clients.values())
+
     async def async_reconnect(self, mac: str) -> None:
         await self._request(
             "POST",
